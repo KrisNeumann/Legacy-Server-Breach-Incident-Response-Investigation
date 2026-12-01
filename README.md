@@ -18,7 +18,7 @@ controls with a risk rating and an owner.
 
 ## Executive summary
 
-* **Business & risk outcome:** Remediated six critical-to-medium host exposures across an unmanaged legacy Ubuntu server, reducing overall residual risk from **Critical** to **Low** and mapping all findings to **NIST CSF 2.0, SP 800-53 Rev 5, CIS Controls v8, and ISO/IEC 27001:2022**.
+* **Business & risk outcome:** Remediated six critical-to-high host exposures across an unmanaged legacy Ubuntu server, reducing overall residual risk from **Critical** to **Low** and mapping all findings to **NIST CSF 2.0, SP 800-53 Rev 5, CIS Controls v8, and ISO/IEC 27001:2022**.
 * **Root-cause governance gaps:** Traced all six technical vulnerabilities back to four systemic policy failures—absence of patch management, asset inventory, hardening baselines, and change management—and delivered a prioritized **Risk Register** (`docs/risk_register.csv`) with assigned owners.
 * **Technical containment & verification:** Performed live incident containment without destroying volatile evidence (`iptables`, service isolation), eradicated backdoor persistence (`vsftpd 2.3.4`, port `1524` bindshell), and built an automated Bash verification audit (`scripts/health_check.sh`) to prove control effectiveness.
 * **Disciplined AI governance:** Enforced a strict independent-verification rule for all AI-assisted threat research—catching and logging a hallucinated CVSS score (`8.5` vs. NVD's authoritative `6.0` on `CVE-2007-2447`) before reporting.
@@ -46,8 +46,8 @@ with an automated verification script.
 | Finding | Detail |
 |---|---|
 | **Unauthenticated root bindshell** | Port 1524 ran a root shell via an `inetd` service entry — no authentication, no exploit required. |
-| **Backdoored FTP service** | vsftpd matching the known-malicious 2.3.4 build (CVE-2011-2523, CVSS 9.8) — verified against NIST NVD, not taken on AI output alone. |
-| **30 open ports** on a single host, including legacy/unencrypted services (telnet, plain FTP), an exposed build service (distcc), outdated Samba, and two unsupported databases. |
+| **Backdoored FTP service** | vsftpd matching the known-malicious 2.3.4 build (CVE-2011-2523, CVSS v3.1 9.8) — verified against NIST NVD, not taken on AI output alone. |
+| **30 open ports** | A full TCP scan of a single host found 30 listening services, including legacy/unencrypted services (telnet, plain FTP, rsh-family), an exposed build service (distcc), outdated Samba, and two unsupported databases (MySQL 5.0, PostgreSQL 8.3). |
 | **Surgical containment** | Blocked the two most critical listeners with host firewall rules and process termination — without powering off the host or destroying volatile evidence. |
 | **Permanent remediation** | Removed the backdoor's `inetd` persistence mechanism, stopped and disabled Samba and distccd at the service level, and hardened four additional legacy remote-access services. |
 | **Automated verification** | Wrote and ran a Bash health-check script (`scripts/health_check.sh`) to confirm the fixes hold. |
@@ -66,7 +66,7 @@ per-finding patch.
   trace back to two recurring control gaps (secure configuration/least
   functionality, and vulnerability/flaw remediation).
 - **Risk register** — each finding scored by likelihood and impact, rated
-  from Medium to Critical before remediation, with an assigned risk
+  High to Critical before remediation, with an assigned risk
   owner and treatment decision, down to a verified Low residual risk.
 - **Root-cause / policy gap analysis** — four process-level failures
   (no patch management program, no asset inventory, no hardening
@@ -76,6 +76,37 @@ per-finding patch.
   process itself, including a process gap it catches in its own earlier
   work: UnrealIRCd's remediation was initially incomplete (terminated
   but not disabled at boot) until a follow-up step closed it.
+
+**Control mapping** (from [`docs/risk_register.csv`](docs/risk_register.csv)):
+
+| ID | Finding | CVSS (version) | NIST CSF 2.0 | SP 800-53 Rev 5 | CIS v8 | ISO 27001:2022 | Inherent → Residual |
+|---|---|---|---|---|---|---|---|
+| RISK-001 | Root bindshell (TCP 1524) | 10.0 (Analyst-assigned) | PR.AA-01; PR.PS-01; DE.CM-09 | AC-3; AC-6; CM-7 | 2.3; 4.1; 4.8 | A.8.2; A.8.9; A.8.20 | Critical → Low |
+| RISK-002 | vsftpd 2.3.4 backdoor | 9.8 (Critical) (v3.1) | ID.RA-01; PR.PS-01; PR.PS-02 | CM-7; SI-2; SI-7 | 4.8; 7.1; 7.4 | A.8.8; A.8.9; A.8.19 | Critical → Low |
+| RISK-003 | Telnet / rsh-family services | 7.5 (High) (v3.1) | PR.DS-02; PR.PS-01; PR.AA-03 | CM-7; IA-2; SC-8 | 3.10; 4.1; 4.8 | A.8.9; A.8.24; A.8.32 | High → Low |
+| RISK-004 | Samba 3.0.20 | 6.0 (Medium) (v2.0) | ID.RA-01; PR.PS-02; PR.IR-01 | CM-7; SI-2; SC-7 | 2.2; 4.8; 7.1 | A.8.8; A.8.9; A.8.20 | Critical → Low |
+| RISK-005 | distccd | 9.3 (High) (v2.0) | PR.PS-01; PR.AA-05; DE.CM-09 | AC-3; CM-7; SI-2 | 4.1; 4.8; 7.4 | A.8.8; A.8.9; A.8.32 | High → Low |
+| RISK-006 | UnrealIRCd | 7.5 (High) (v2.0) | ID.AM-02; PR.PS-01; RS.MI-02 | CM-7; CM-8; SI-2; SI-7 | 2.1; 4.8; 7.1 | A.5.9; A.8.8; A.8.9 | Critical → Low |
+
+CVSS scores are labeled by version because v2.0 and v3.1 scores aren't directly comparable (v2.0 has no
+Critical band). CVE-2007-2447, CVE-2004-2687 and CVE-2010-2075 have only v2.0 scores published in NVD.
+CVSS and risk rating answer different questions: Samba's NVD score is Medium, but on this host `smbd`
+runs as root, so its contextual risk is Critical (see Section 5).
+
+**Risk scoring method:** qualitative 5×5 model, risk score = likelihood × impact.
+
+| Score | Likelihood | Impact |
+|---|---|---|
+| 1 | Rare | Negligible |
+| 2 | Unlikely | Minor |
+| 3 | Possible | Moderate |
+| 4 | Likely | Major |
+| 5 | Almost Certain | Severe |
+
+Rating bands: **Low** 1–6, **Medium** 7–11, **High** 12–19, **Critical** 20–25. Likelihood reflects
+what the investigation confirmed (authentication required, public exploit availability, network
+reachability); impact reflects the confirmed or reasonably expected consequence. Inherent risk is
+the pre-remediation rating; residual risk is the verified post-remediation state.
 
 **Vulnerability matrix** (every finding, CVE/CVSS, and the control gap it maps to):
 
@@ -120,7 +151,7 @@ pkill -f unrealircd && update-rc.d -f unrealircd remove
 # Automated Health Check — Incident Response Investigation: The Legacy Server Breach
 #
 # Verifies that the services remediated during the incident response
-# (vsftpd backdoor, root bindshell, unnecessary rsh-family/telnet services,
+# (vsftpd backdoor and its port 6200 shell listener, root bindshell, unnecessary rsh-family/telnet services,
 # Samba, distccd, and UnrealIRCd) remain closed after remediation.
 #
 # Author: Kristopher Neumann
@@ -130,7 +161,7 @@ pkill -f unrealircd && update-rc.d -f unrealircd remove
 #   If no target_ip is given, defaults to the value below.
 
 TARGET_IP="${1:-192.168.1.207}"
-CRITICAL_PORTS=(21 23 512 513 514 1524 139 445 3632 6667 6697)
+CRITICAL_PORTS=(21 6200 23 512 513 514 1524 139 445 3632 6667 6697)
 TIMEOUT=2
 FAILED_CHECKS=0
 

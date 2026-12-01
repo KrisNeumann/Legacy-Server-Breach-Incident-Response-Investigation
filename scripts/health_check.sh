@@ -4,7 +4,7 @@
 # Automated Health Check — Incident Response Investigation: The Legacy Server Breach
 #
 # Verifies that the services remediated during the incident response
-# (vsftpd backdoor, root bindshell, unnecessary rsh-family/telnet services,
+# (vsftpd backdoor and its port 6200 shell listener, root bindshell, unnecessary rsh-family/telnet services,
 # Samba, distccd, and UnrealIRCd) remain closed after remediation.
 #
 # Author: Kristopher Neumann
@@ -14,7 +14,7 @@
 #   If no target_ip is given, defaults to the value below.
 
 TARGET_IP="${1:-192.168.1.207}"
-CRITICAL_PORTS=(21 23 512 513 514 1524 139 445 3632 6667 6697)
+CRITICAL_PORTS=(21 6200 23 512 513 514 1524 139 445 3632 6667 6697)
 TIMEOUT=2
 FAILED_CHECKS=0
 
