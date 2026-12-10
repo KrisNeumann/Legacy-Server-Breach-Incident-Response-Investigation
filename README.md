@@ -52,7 +52,7 @@ with an automated verification script.
 | **Permanent remediation** | Removed the backdoor's `inetd` persistence mechanism, stopped and disabled Samba and distccd at the service level, and hardened four additional legacy remote-access services. |
 | **Automated verification** | Wrote and ran a Bash health-check script (`scripts/health_check.sh`) to confirm the fixes hold. |
 
-## From findings to risk — the GRC layer
+## GRC Analysis: Risk Register and Control Mapping
 
 Sections 1–4 document what was wrong and how each finding was fixed.
 Section 5 goes one level up: it maps every finding to formal control
